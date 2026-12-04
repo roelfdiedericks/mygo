@@ -164,6 +164,13 @@ type Options struct {
 	// desktop asking for less motion scroll as without it.
 	// SetSmoothScroll changes it.
 	SmoothScroll bool
+	// CursorTrail draws a trail behind the cursor as it jumps to another
+	// line or by more than a column, fading as it follows it there, as
+	// Kitty's cursor_trail does: the eye finds where it went. Moving one
+	// column, as typing does, leaves none, nor does a view without the
+	// focus. Unlike SmoothScroll, it does not follow the desktop asking for
+	// less motion: an app turns it off. SetCursorTrail changes it.
+	CursorTrail bool
 	// NoCompression keeps the scrollback uncompressed. Otherwise, each
 	// time the terminal has been idle a moment, it compresses the
 	// scrollback out of sight, as Ghostty does, where the system lets it
@@ -1078,6 +1085,15 @@ func (t *Terminal) SetScrollMultiplier(m ScrollMultiplier) {
 func (t *Terminal) SetSmoothScroll(on bool) {
 	t.mu.Lock()
 	t.opts.SmoothScroll = on
+	t.mu.Unlock()
+	t.redraw()
+}
+
+// SetCursorTrail changes whether the cursor leaves a trail as it jumps,
+// as Options.CursorTrail, as when the user changes a setting.
+func (t *Terminal) SetCursorTrail(on bool) {
+	t.mu.Lock()
+	t.opts.CursorTrail = on
 	t.mu.Unlock()
 	t.redraw()
 }

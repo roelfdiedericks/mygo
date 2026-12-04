@@ -261,6 +261,7 @@ type view struct {
 	scrollZoom bool    // a touchpad scroll gesture zooms, from how it began
 	ticking    bool    // an autoscroll tick is due
 	glide      glide   // the wheel's smooth scrolling
+	trail      trail   // the cursor's trail (Options.CursorTrail)
 
 	// reads are the program's reads of the clipboard waiting to be
 	// answered; clipPrompt is the one the terminal's own prompt asks
@@ -304,6 +305,7 @@ func (v *view) build(c *ui.Context, e ui.Element) {
 	focused := e.Focused()
 	t.mu.Lock()
 	smooth := t.opts.SmoothScroll
+	trailing := t.opts.CursorTrail
 	theme := t.opts.Theme
 	if dark && t.opts.DarkTheme != nil {
 		theme = t.opts.DarkTheme
@@ -400,6 +402,7 @@ func (v *view) build(c *ui.Context, e ui.Element) {
 		c.After(40 * time.Millisecond)
 	}
 	v.glideFrame(c, smooth)
+	v.trailFrame(c, trailing && focused)
 }
 
 const blinkPeriod = 600 * time.Millisecond

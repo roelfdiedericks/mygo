@@ -180,7 +180,9 @@ func (v *view) paint(p *ui.Painter, r ui.Rect) {
 		prev = nil
 	}
 	all := prev == nil || rs.Dirty() == vt.Full
+	prevCursor := v.cursor
 	v.colors, v.contrast, v.cursor = colors, contrast, rs.Cursor()
+	v.trailMoved(prevCursor)
 	v.updateRows(rs, prev, all, cols, rows)
 	rs.Clean()
 	v.draw(p, r)
@@ -739,6 +741,7 @@ func (v *view) drawRows(p *ui.Painter, r, grid ui.Rect, ox, oy, cw, ch, base flo
 		}
 	}
 	v.drawImages(p, belowText, ox, oy, grid)
+	v.drawTrail(p, ox, oy, cw, ch)
 	cur, curColor, curText, block := v.cursorRect(ox, oy, cw, ch)
 	if block {
 		p.Fill(cur, curColor, 0)
@@ -959,6 +962,33 @@ func (v *view) cursorRect(ox, oy, cw, ch float32) (r ui.Rect, c, text ui.Color, 
 	if v.focused && cu.Blinking && time.Since(v.blinkStart)%(2*blinkPeriod) >= blinkPeriod {
 		return
 	}
+	c, text = v.cursorColors()
+	x := cu.X
+	if cu.WideTail && x > 0 {
+		x--
+	}
+	w := cw
+	if v.wideAt(cu.Y, x) {
+		w *= 2
+	}
+	style := cu.Style
+	if !v.focused && style == vt.CursorBlock {
+		style = vt.CursorBlockHollow
+	}
+	r = v.cursorShape(style, ui.Rect{X: ox + float32(x)*cw, Y: oy + float32(cu.Y)*ch, W: w, H: ch})
+	switch style {
+	case vt.CursorBar, vt.CursorUnderline:
+	case vt.CursorBlockHollow:
+		return r, c, text, false // stroked
+	default:
+		block = true
+	}
+	return r, c, text, block
+}
+
+// cursorColors returns the cursor's color, and that of the text under a
+// block cursor.
+func (v *view) cursorColors() (c, text ui.Color) {
 	c = color(v.colors.Foreground)
 	if v.colors.HasCursor {
 		c = color(v.colors.Cursor)
@@ -972,32 +1002,21 @@ func (v *view) cursorRect(ox, oy, cw, ch float32) (r ui.Rect, c, text ui.Color, 
 	if v.theme.CursorText.A > 0 {
 		text = v.theme.CursorText
 	}
-	x := cu.X
-	if cu.WideTail && x > 0 {
-		x--
-	}
-	w := cw
-	if v.wideAt(cu.Y, x) {
-		w *= 2
-	}
-	r = ui.Rect{X: ox + float32(x)*cw, Y: oy + float32(cu.Y)*ch, W: w, H: ch}
+	return c, text
+}
+
+// cursorShape returns the part of cell, the cursor's, that a cursor of
+// style covers: a bar at its left, a line at its bottom, or all of it.
+func (v *view) cursorShape(style vt.CursorStyle, cell ui.Rect) ui.Rect {
 	px := 1 / v.scale
-	style := cu.Style
-	if !v.focused && style == vt.CursorBlock {
-		style = vt.CursorBlockHollow
-	}
+	line := max(float32(math.Round(float64(1.5*v.scale))), 1) * px
 	switch style {
 	case vt.CursorBar:
-		r.W = max(float32(math.Round(float64(1.5*v.scale))), 1) * px
+		cell.W = line
 	case vt.CursorUnderline:
-		h := max(float32(math.Round(float64(1.5*v.scale))), 1) * px
-		r.Y, r.H = r.Y+r.H-h, h
-	case vt.CursorBlockHollow:
-		return r, c, text, false // stroked
-	default:
-		block = true
+		cell.Y, cell.H = cell.Y+cell.H-line, line
 	}
-	return r, c, text, block
+	return cell
 }
 
 // wideAt reports whether the cell at column x of row y holds a wide
