@@ -36,6 +36,12 @@ type Config struct {
 	// letters, digits and hyphens (default: the name as slugify makes it,
 	// as my-app of "My App" and yun-yin-le of "云音乐").
 	Slug string `json:"slug"`
+	// Executable names the app's executable on macOS and Windows, and its
+	// bundle on macOS, Executable.app, where they should not take the name:
+	// gorex for an app named "GoRex". Menus, shortcuts, installers and every
+	// other place users see the app keep the name, and the files the slug
+	// names keep the slug (default: the name made a file name).
+	Executable string `json:"executable"`
 	// Identifier is the reverse-DNS bundle identifier.
 	Identifier string `json:"identifier"`
 	Version    string `json:"version"`
@@ -539,6 +545,11 @@ func (c *Config) validate() error {
 			}
 		}
 	}
+	if n := c.Executable; n != "" {
+		if err := checkFolderName(n); err != nil {
+			return fmt.Errorf("executable %q is the name of the app's executable, which %w", n, err)
+		}
+	}
 	if c.Slug != "" && !slugRe.MatchString(c.Slug) {
 		return fmt.Errorf("slug %q is not a slug (lower-case letters and digits, with single hyphens between them)", c.Slug)
 	}
@@ -833,12 +844,21 @@ func (c *Config) path(p string) string {
 	return filepath.Join(c.root, p)
 }
 
-// executableName is a file system friendly version of Name.
-func (c *Config) executableName() string {
+// fileName is Name made a file name, or "app" for a name that is blank.
+func (c *Config) fileName() string {
 	if name := fsName(c.Name); name != "" {
 		return name
 	}
 	return "app"
+}
+
+// executableName is the name of the app's executable, and of its bundle on
+// macOS: Executable, or else fileName.
+func (c *Config) executableName() string {
+	if name := strings.TrimSpace(c.Executable); name != "" {
+		return name
+	}
+	return c.fileName()
 }
 
 // windowsName returns the name Windows shows the app by: windows.displayName,
@@ -851,12 +871,12 @@ func (c *Config) windowsName() string {
 }
 
 // shortcutName is the file name of the app's shortcuts on Windows, without
-// .lnk: windowsName made a file name, or the executable's name without one.
+// .lnk: windowsName made a file name, or fileName without one.
 func (c *Config) shortcutName() string {
 	if name := fsName(c.windowsName()); name != "" {
 		return name
 	}
-	return c.executableName()
+	return c.fileName()
 }
 
 // installDirName returns the name of the app's install folder on Windows:
@@ -896,7 +916,7 @@ func (c *Config) slug() string {
 	if c.Slug != "" {
 		return c.Slug
 	}
-	return slugify(c.executableName())
+	return slugify(c.fileName())
 }
 
 // fsName makes s usable as a file name on every platform.
