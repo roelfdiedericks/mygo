@@ -39,6 +39,7 @@ export default defineConfig({
 |---|---|---|
 | `name` | 目录的名称 | 用户看到的名字：应用、它的可执行文件、菜单、安装程序；Windows 上可以显示另一个名字，[`windows.displayName`](#windows) |
 | `slug` | 名称的小写形式，词之间用连字符，例如 `My App` 的 `my-app`；中文字符取最常用的普通话读音（不带声调），每个字各算一个词，假名和谚文则取各自的罗马化，例如 `云音乐` 的 `yun-yin-le`、`ラーメン` 的 `ramen` | 需要纯 ASCII 名称时，应用文件所用的名字：macOS 的磁盘映像和 Windows 的安装程序、Linux 可执行文件、它的桌面条目、图标、Debian 和 RPM 包以及 `/opt` 目录、每个平台的[更新归档](updates.md)、[安装脚本](distribution.md#macos-与-windows-的安装脚本)的变量，以及应用定义的 MIME 类型；由小写字母和数字组成，之间用单个连字符。把它设为另一个名字，例如为 `云音乐` 设 `cloud-music`，并在应用发布后保持不变（见 [Linux](distribution.md#linux)） |
+| `executable` | 名称 | 应用在 macOS 和 Windows 上的可执行文件的名字，以及它在 macOS 上的 bundle 的名字 `<executable>.app`，例如名为 `GoRex` 的应用设 `gorex`，可执行文件就是 `gorex` 和 `gorex.exe`。菜单、快捷方式、安装程序以及用户看到应用的其他地方都保留名称，Linux 的可执行文件则按 `slug` 命名。两者只有大小写不同时，Finder 和程序坞仍按名称显示这个 bundle。不能含路径分隔符、`:*?"<>\|`，也不能是 `.` 或 `..` |
 | `identifier` | `com.mygo.` 加上名称的字母和数字，例如 `com.mygo.myapp` | 应用唯一的反向 DNS 名称，例如 `com.example.myapp`；系统按它来索引偏好设置、权限和注册信息 |
 | `version` | `0.1.0` | 应用的版本，`App.Version()` 返回它，更新也用它来比较 |
 | `copyright` | | 应用的版权声明，写在它的 `Info.plist`（macOS）和文件属性（Windows）中 |

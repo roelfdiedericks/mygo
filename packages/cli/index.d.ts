@@ -60,6 +60,14 @@ export interface Config {
    */
   slug?: string;
   /**
+   * The name of the app's executable on macOS and Windows, and of its
+   * bundle on macOS, `<executable>.app`, as `gorex` for an app named
+   * "GoRex". Menus, shortcuts, installers and every other place users see
+   * the app keep the name, and Linux names its executable after the slug
+   * (default: the name).
+   */
+  executable?: string;
+  /**
    * A reverse DNS name unique to the app, such as `com.example.myapp`, on
    * which systems key preferences, permissions and registrations (default:
    * `com.mygo.` and the name's letters and digits).

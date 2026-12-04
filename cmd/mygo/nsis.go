@@ -317,7 +317,7 @@ func nsisName(name string) string {
 // names them otherwise: the Start menu's goes, and a desktop one is made
 // again under the new name, as the user chose to have one.
 func nsisRenamedShortcuts(c *Config) string {
-	old := c.executableName()
+	old := c.fileName()
 	if strings.EqualFold(old, c.shortcutName()) {
 		return ""
 	}

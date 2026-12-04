@@ -284,3 +284,69 @@ func TestWindowsInstallDirName(t *testing.T) {
 		}
 	}
 }
+
+// TestExecutable checks executable: the name of the executable on macOS and
+// Windows and of the bundle on macOS, while the slug, the shortcuts, the
+// install folder and the names users see keep the name.
+func TestExecutable(t *testing.T) {
+	load := func(config string) (*Config, error) {
+		dir := t.TempDir()
+		os.WriteFile(filepath.Join(dir, jsonConfig), []byte(config), 0o644)
+		return loadConfig(dir)
+	}
+	c, err := load(`{"name": "My App", "executable": "myapp", "identifier": "com.example.myapp", "version": "1.0.0"}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.executableName() != "myapp" || c.slug() != "my-app" || c.shortcutName() != "My App" || c.installDirName() != "My App" {
+		t.Errorf("executableName %q, slug %q, shortcutName %q, installDirName %q", c.executableName(), c.slug(), c.shortcutName(), c.installDirName())
+	}
+	// The shortcuts were named after the name all along: none to rename.
+	if s := nsisRenamedShortcuts(c); s != "" {
+		t.Errorf("the installer renames shortcuts:\n%s", s)
+	}
+
+	bin := filepath.Join(t.TempDir(), "exe")
+	if err := os.WriteFile(bin, nil, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	app, err := writeBundle(c, t.TempDir(), bin, nil, nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if filepath.Base(app) != "myapp.app" {
+		t.Errorf("the bundle is %s, want myapp.app", filepath.Base(app))
+	}
+	if _, err := os.Stat(filepath.Join(app, "Contents", "MacOS", "myapp")); err != nil {
+		t.Errorf("the bundle has no executable myapp: %v", err)
+	}
+	data, err := os.ReadFile(filepath.Join(app, "Contents", "Info.plist"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	plist, err := parsePlist(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if plist["CFBundleExecutable"] != "myapp" || plist["CFBundleName"] != "My App" || plist["CFBundleDisplayName"] != "My App" {
+		t.Errorf("Info.plist names the executable %v and the app %v, %v", plist["CFBundleExecutable"], plist["CFBundleName"], plist["CFBundleDisplayName"])
+	}
+
+	c.Updates = &Updates{URL: "https://dl.example.com/my-app"}
+	ps1 := installPS1(c)
+	for _, want := range []string{"$appName = " + psQuote("My App") + "\n", "$exeName = 'myapp.exe'\n", `('Programs\' + ` + psQuote("My App") + `)`} {
+		if !strings.Contains(ps1, want) {
+			t.Errorf("install.ps1 has no %q", want)
+		}
+	}
+	if sh := installScript(c); !strings.Contains(sh, "\nbundle='myapp.app'\n") || !strings.Contains(sh, "\nname='my-app'\n") {
+		t.Errorf("install.sh names the bundle or the slug otherwise:\n%s", sh)
+	}
+
+	for _, name := range []string{" ", "a/b", `a\b`, "..", "x.", "a*b", "con"} {
+		config, _ := json.Marshal(map[string]any{"name": "My App", "executable": name})
+		if _, err := load(string(config)); err == nil || !strings.Contains(err.Error(), "executable") {
+			t.Errorf("executable %q loads: %v", name, err)
+		}
+	}
+}
