@@ -144,6 +144,31 @@ func TestImageOfAnSVG(t *testing.T) {
 	}
 }
 
+// An SVG drawn taller than a picture can be, as a long diagram, is drawn
+// in parts, which meet without a seam.
+func TestImageOfATallSVG(t *testing.T) {
+	tall := MustParseSVG([]byte(`<svg viewBox="0 0 20 10000"><rect width="20" height="10000" fill="#0f0"/><rect width="20" height="100" fill="#f00"/><rect y="9900" width="20" height="100" fill="#00f"/></svg>`))
+	view := func(c *context) {
+		coreColumn(c).Fill().Background(RGB(255, 255, 255)).AlignItems(Start).Children(func() {
+			coreImage(c, tall).Label("tall")
+		})
+	}
+	tt := coreNewTester(view, 40, 10000)
+	img := tt.Image()
+	r, _ := tt.Find("tall")
+	if r.W != 20 || r.H != 10000 {
+		t.Fatalf("the picture is %vx%v, not its size", r.W, r.H)
+	}
+	for _, at := range []struct {
+		y    int
+		want color.RGBA
+	}{{50, color.RGBA{255, 0, 0, 255}}, {svgPart - 1, color.RGBA{0, 255, 0, 255}}, {svgPart, color.RGBA{0, 255, 0, 255}}, {9950, color.RGBA{0, 0, 255, 255}}} {
+		if c := img.RGBAAt(int(r.X)+10, int(r.Y)+at.y); c != at.want {
+			t.Errorf("%d pixels down the picture is %v, want %v", at.y, c, at.want)
+		}
+	}
+}
+
 // ObjectPosition places a picture where Fit crops it or leaves room
 // around it, an SVG's and a bitmap's alike, as CSS's object-position.
 func TestObjectPosition(t *testing.T) {

@@ -157,6 +157,18 @@ func (d *Doc) DrawRotated(dst *image.RGBA, o Options, w, h, degrees float64) {
 	d.draw(dst, &o, m.mul(viewBoxTransform(d.view, d.par, w, h)))
 }
 
+// DrawPart draws the part of the document drawn as Draw would in a box
+// w×h pixels that starts x and y pixels from the box's top left, over
+// the pixels of dst, as large as the part: a drawing too large for one
+// picture is drawn in pieces this way.
+func (d *Doc) DrawPart(dst *image.RGBA, o Options, w, h, x, y int) {
+	a := d.par
+	if o.Stretch {
+		a = aspect{none: true}
+	}
+	d.draw(dst, &o, translate(-float64(x), -float64(y)).mul(viewBoxTransform(d.view, a, float64(w), float64(h))))
+}
+
 func (d *Doc) draw(dst *image.RGBA, o *Options, m matrix) {
 	b := dst.Bounds()
 	w, h := b.Dx(), b.Dy()

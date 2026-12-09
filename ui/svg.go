@@ -361,13 +361,16 @@ type iconJob struct {
 }
 
 // pictureKey identifies the picture of an SVG drawn w×h pixels, in its own
-// colors with color for currentColor, stretched or not.
+// colors with color for currentColor, stretched or not: of the part pw×ph
+// pixels at x, y of it, the whole of it but for a picture larger than
+// svgPart pixels across (drawSVG).
 type pictureKey struct {
-	s       *SVG
-	w, h    int
-	color   Color
-	stretch bool
-	dark    bool
+	s            *SVG
+	w, h         int
+	x, y, pw, ph int
+	color        Color
+	stretch      bool
+	dark         bool
 }
 
 type picture struct {
@@ -473,6 +476,14 @@ func (rt *engine) rasterizeIcon() (int, int, []byte) {
 	return j.cw, j.ch, mask
 }
 
+// svgPart is the most pixels across a picture of an SVG has: one drawn
+// larger, as a tall diagram, is drawn in parts as large at the most, and
+// only those in sight. svgLargest is the most pixels across one is drawn.
+const (
+	svgPart    = 4096
+	svgLargest = 32768
+)
+
 // drawSVG paints an SVG in its own colors, with current for currentColor,
 // scaled into box as fit says and placed pos from the middle of the room
 // around it (ObjectPosition), clipped to radius and in gray if gray.
@@ -495,26 +506,45 @@ func (p *Painter) drawSVG(s *SVG, box Rect, fit Fit, pos [2]float32, radius [4]f
 	}
 	d := p.snap(dst)
 	w, h := int(d.W), int(d.H)
-	if w <= 0 || h <= 0 || w > 4096 || h > 4096 {
+	if w <= 0 || h <= 0 || w > svgLargest || h > svgLargest {
 		return
 	}
 	if !s.doc.UsesCurrentColor() {
 		current = Color{}
 	}
-	// Pictures are bitmaps in sRGB: current draws there as its nearest
-	// sRGB color.
-	img := p.rt.picture(pictureKey{s: s, w: w, h: h, color: current.SRGB(), stretch: fit == FillBox, dark: s.darkIn(p.Theme().Dark)})
-	op := scene.Op{Kind: scene.OpImage, Rect: d, Radii: p.radii(radius), Continuous: continuousCorners, Image: img, Src: scene.Rect{W: float32(w), H: float32(h)}, Opacity: p.opacity, Grayscale: gray}
+	// Only what falls in the box shows: of Cover and NaturalSize, or
+	// placed past its edges (ObjectPosition).
+	show := d
 	if fit != FillBox {
-		// Only what falls in the box shows: of Cover and NaturalSize, or
-		// placed past its edges (ObjectPosition).
-		b := p.snap(box).Intersect(d)
-		if b.W <= 0 || b.H <= 0 {
+		show = p.snap(box).Intersect(d)
+		if show.W <= 0 || show.H <= 0 {
 			return
 		}
-		op.Rect, op.Src = b, scene.Rect{X: b.X - d.X, Y: b.Y - d.Y, W: b.W, H: b.H}
 	}
-	p.add(op)
+	// Pictures are bitmaps in sRGB: current draws there as its nearest
+	// sRGB color.
+	k := pictureKey{s: s, w: w, h: h, pw: w, ph: h, color: current.SRGB(), stretch: fit == FillBox, dark: s.darkIn(p.Theme().Dark)}
+	if w <= svgPart && h <= svgPart {
+		op := scene.Op{Kind: scene.OpImage, Rect: d, Radii: p.radii(radius), Continuous: continuousCorners, Image: p.rt.picture(k), Src: scene.Rect{W: float32(w), H: float32(h)}, Opacity: p.opacity, Grayscale: gray}
+		if show != d {
+			op.Rect, op.Src = show, scene.Rect{X: show.X - d.X, Y: show.Y - d.Y, W: show.W, H: show.H}
+		}
+		p.add(op)
+		return
+	}
+	// Too large for one picture: in parts, each drawn while in sight. The
+	// corners are left square.
+	for y := 0; y < h; y += svgPart {
+		for x := 0; x < w; x += svgPart {
+			part := scene.Rect{X: d.X + float32(x), Y: d.Y + float32(y), W: float32(min(svgPart, w-x)), H: float32(min(svgPart, h-y))}
+			r := part.Intersect(show)
+			if r.W <= 0 || r.H <= 0 || !p.visible(Rect{X: r.X / p.scale, Y: r.Y / p.scale, W: r.W / p.scale, H: r.H / p.scale}, 0) {
+				continue
+			}
+			k.x, k.y, k.pw, k.ph = x, y, int(part.W), int(part.H)
+			p.add(scene.Op{Kind: scene.OpImage, Rect: r, Image: p.rt.picture(k), Src: scene.Rect{X: r.X - part.X, Y: r.Y - part.Y, W: r.W, H: r.H}, Opacity: p.opacity, Grayscale: gray})
+		}
+	}
 }
 
 // picture returns the picture of an SVG, drawing it unless a recent frame
@@ -534,7 +564,7 @@ func (rt *engine) picture(k pictureKey) *scene.Image {
 	// instead of making another one.
 	var img *scene.Image
 	for old, pic := range pics {
-		if old.s == k.s && old.w == k.w && old.h == k.h && old.stretch == k.stretch && pic.used != rt.frame {
+		if old.s == k.s && old.w == k.w && old.h == k.h && old.x == k.x && old.y == k.y && old.pw == k.pw && old.ph == k.ph && old.stretch == k.stretch && pic.used != rt.frame {
 			delete(pics, old)
 			img = pic.img
 			clear(img.Pix)
@@ -542,12 +572,17 @@ func (rt *engine) picture(k pictureKey) *scene.Image {
 		}
 	}
 	if img == nil {
-		img = scene.NewImageRGBA(k.w, k.h, make([]byte, k.w*k.h*4))
+		img = scene.NewImageRGBA(k.pw, k.ph, make([]byte, k.pw*k.ph*4))
 	}
 	c := k.color
 	o := k.s.options(color.NRGBA{c.R, c.G, c.B, c.A}, k.dark, rt.text)
 	o.Stretch = k.stretch
-	k.s.doc.Draw(&image.RGBA{Pix: img.Pix, Stride: k.w * 4, Rect: image.Rect(0, 0, k.w, k.h)}, o)
+	dst := &image.RGBA{Pix: img.Pix, Stride: k.pw * 4, Rect: image.Rect(0, 0, k.pw, k.ph)}
+	if k.pw == k.w && k.ph == k.h {
+		k.s.doc.Draw(dst, o)
+	} else {
+		k.s.doc.DrawPart(dst, o, k.w, k.h, k.x, k.y)
+	}
 	img.Changed()
 	pics[k] = &picture{img: img, used: rt.frame}
 	return img
