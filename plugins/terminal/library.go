@@ -44,6 +44,9 @@ func Load() error {
 // LibraryPath returns the libghostty-vt the terminal loads, the first of:
 //
 //   - the file $MYGO_GHOSTTY_VT names;
+//   - on Android, the one among the APK's native libraries, where `mygo
+//     build` and `mygo dev` put it beside the app's Go code: its name,
+//     which dlopen finds there;
 //   - the one among the app's resources (mygo.PathResources), where `mygo
 //     build` and `mygo dev` put it, signed with the app on macOS;
 //   - the one next to the executable;

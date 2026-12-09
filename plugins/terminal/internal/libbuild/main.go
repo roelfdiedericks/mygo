@@ -49,6 +49,10 @@ var targets = []struct {
 	{"linux", "arm64", "aarch64-linux-gnu.2.28", "libghostty-vt.so", "lib/libghostty-vt.so"},
 	{"windows", "amd64", "x86_64-windows-gnu", "ghostty-vt.dll", "bin/ghostty-vt.dll"},
 	{"windows", "arm64", "aarch64-windows-gnu", "ghostty-vt.dll", "bin/ghostty-vt.dll"},
+	// Android 8 (API 26), MyGo's default minSdk, and later; built with
+	// the NDK, which ANDROID_NDK_HOME or ANDROID_HOME locates.
+	{"android", "arm64", "aarch64-linux-android.26", "libghostty-vt.so", "lib/libghostty-vt.so"},
+	{"android", "amd64", "x86_64-linux-android.26", "libghostty-vt.so", "lib/libghostty-vt.so"},
 }
 
 func main() {
@@ -79,7 +83,7 @@ func main() {
 		ext := filepath.Ext(t.name)
 		asset := fmt.Sprintf("libghostty-vt-%s-%s%s", t.goos, t.goarch, ext)
 		built := filepath.Join(prefix, t.built)
-		if t.goos == "linux" {
+		if t.goos == "linux" || t.goos == "android" {
 			// The build keeps the debug information of ELF libraries,
 			// four fifths of them.
 			built = stripELF(built)

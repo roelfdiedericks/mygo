@@ -214,7 +214,22 @@ func (t *androidToolchain) buildGo(ctx context.Context, c, dc *Config, tk *task,
 		return err
 	}
 	os.Remove(strings.TrimSuffix(out, ".so") + ".h")
-	return checkSize(out, opts.maxSize)
+	if err := checkSize(out, opts.maxSize); err != nil {
+		return err
+	}
+	// The native libraries the app's packages load, as the terminal's
+	// libghostty-vt, go beside its Go code, built for the ABI: Android
+	// maps them from the APK, and dlopen finds them there by name.
+	natives, err := dc.natives("android", a.goarch)
+	if err != nil {
+		return err
+	}
+	for _, n := range natives {
+		if err := copyFile(n.path, filepath.Join(jniLibs, abi, n.name), 0o755); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // clang is the NDK's compiler for abi.
@@ -514,7 +529,8 @@ func (t *androidToolchain) gradle(ctx context.Context, c, dc *Config, dir, work,
 	}
 	assets := filepath.Join(work, "assets")
 	os.RemoveAll(assets)
-	list, err := dc.appResources("android", "arm64")
+	// The native libraries are in jniLibs, for each ABI (buildGo).
+	list, err := dc.resourcesWith("android", "arm64", nil, reservedNames(dc, "android")...)
 	if err != nil {
 		return err
 	}

@@ -2,6 +2,16 @@
   "libraries": [
     {
       "files": {
+        "android-amd64": {
+          "name": "libghostty-vt.so",
+          "sha256": "cdc90368a3b5d50d6dad37438c7bce25fca34e5c8461cec026c7e3cbc02dc1b9",
+          "url": "https://github.com/roelfdiedericks/mygo/releases/download/libghostty-vt-befcdfd2c3a1-android/libghostty-vt-android-amd64.so"
+        },
+        "android-arm64": {
+          "name": "libghostty-vt.so",
+          "sha256": "f5cfd7c26551aded8520c2737e13e5a999b9938f4429ef54cb1a0a8a3061850b",
+          "url": "https://github.com/roelfdiedericks/mygo/releases/download/libghostty-vt-befcdfd2c3a1-android/libghostty-vt-android-arm64.so"
+        },
         "darwin-amd64": {
           "name": "libghostty-vt.dylib",
           "sha256": "421e98d2683b39555209c59395655b4a217da0382e7669c92f6dff3949832664",

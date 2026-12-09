@@ -765,7 +765,8 @@ plugin's package names those builds and their SHA-256 in
 apps it builds, among their resources, as
 `libghostty-vt.dylib`, `libghostty-vt.so` or `ghostty-vt.dll`: a macOS app
 signs it with the app, and a universal app gets both architectures in one
-file.
+file. An Android app gets the build of each of its ABIs beside its Go
+code, among the APK's native libraries, where the system loads it from.
 
 A program not built by the CLI, as under `go run` and `go test`, downloads
 the library once into the user's cache (`<cache>/mygo/natives/`), where
@@ -791,7 +792,9 @@ report a missing library before showing a window.
 The library runs on macOS 13 or later, as Ghostty does, so apps with a
 terminal set `minimumSystemVersion` to 13.0 or later; on Linux with glibc
 2.28 or later (Debian 10, Ubuntu 20.04), on x64 and arm64; and on Windows
-10 1809 or later, whose ConPTY runs the program, on x64 and arm64.
+10 1809 or later, whose ConPTY runs the program, on x64 and arm64. On
+Android 8 (API 26) or later, on arm64 and x86_64, a terminal shows a
+`Conn`, as an SSH session: Android runs no shell for it.
 
 ## Testing
 
