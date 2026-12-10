@@ -390,6 +390,12 @@ type Android struct {
 	// it out from minSdk 24, but some phones' installers still refuse an
 	// APK without it.
 	V1Signing bool `json:"v1Signing"`
+	// NoBackup keeps the app's data on the device: out of Android's
+	// backups to the user's cloud storage, and out of what moves to a new
+	// phone (android:allowBackup, and data extraction rules from Android
+	// 12, which go on moving the data of a targetSdk 31 app without them).
+	// For an app that holds secrets, as private keys.
+	NoBackup bool `json:"noBackup"`
 }
 
 // AndroidAdaptiveIcon is an icon of two layers.

@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"encoding/xml"
 	"image"
 	"image/color"
 	"image/png"
@@ -187,6 +188,58 @@ func TestAndroidSplash(t *testing.T) {
 	}
 	if s := read("values/mygo_splash_color.xml"); !strings.Contains(s, `<color name="mygo_splash">#102030</color>`) {
 		t.Errorf("color: %s", s)
+	}
+}
+
+// TestAndroidNoBackup checks that android.noBackup keeps the app's data out
+// of backups and of moves to a new phone, and that apps without it keep
+// Android's defaults.
+func TestAndroidNoBackup(t *testing.T) {
+	c := &Config{}
+	if m := string(androidManifest(c, nil)); strings.Contains(m, "allowBackup") || strings.Contains(m, "dataExtractionRules") {
+		t.Errorf("an app without noBackup is kept out of backups:\n%s", m)
+	}
+	c.Android.NoBackup = true
+	m := string(androidManifest(c, nil))
+	for _, want := range []string{`android:allowBackup="false"`, `android:dataExtractionRules="@xml/mygo_no_backup"`} {
+		if !strings.Contains(m, want) {
+			t.Errorf("no %s in:\n%s", want, m)
+		}
+	}
+	res := t.TempDir()
+	if err := writeAndroidNoBackup(res); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(filepath.Join(res, "xml", "mygo_no_backup.xml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	type section struct {
+		Exclude []struct {
+			Domain string `xml:"domain,attr"`
+			Path   string `xml:"path,attr"`
+		} `xml:"exclude"`
+	}
+	var rules struct {
+		Cloud    section `xml:"cloud-backup"`
+		Transfer section `xml:"device-transfer"`
+	}
+	if err := xml.Unmarshal(data, &rules); err != nil {
+		t.Fatalf("rules: %v\n%s", err, data)
+	}
+	for name, s := range map[string]section{"cloud-backup": rules.Cloud, "device-transfer": rules.Transfer} {
+		excluded := map[string]bool{}
+		for _, e := range s.Exclude {
+			if e.Path == "." {
+				excluded[e.Domain] = true
+			}
+		}
+		// The app's files, and those of its device protected storage.
+		for _, domain := range []string{"root", "file", "sharedpref", "device_root"} {
+			if !excluded[domain] {
+				t.Errorf("%s keeps the %s domain:\n%s", name, domain, data)
+			}
+		}
 	}
 }
 
