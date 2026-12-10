@@ -2091,6 +2091,41 @@ func TestOnKeyTakesAKey(t *testing.T) {
 	}
 }
 
+// TestOnTextTakesText: Options.OnText sees text typed, as a phone's
+// keyboard types it, before the terminal sends it, in order with the text
+// after it; text taken sends nothing, but what OnText sends instead.
+func TestOnTextTakesText(t *testing.T) {
+	loadLib(t)
+	conn := newPipe()
+	var seen []string
+	var term *Terminal
+	term, err := New(Options{Conn: conn, OnText: func(text string) bool {
+		seen = append(seen, text)
+		if text == "c" {
+			// As a key bar's Ctrl, then c.
+			term.SendKey(ui.Ctrl, ui.KeyC, "")
+			return true
+		}
+		return false
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer term.Close()
+	tt := ui.NewTester(func(c *ui.Context) { View(c, term).Fill().AutoFocus() }, 400, 200)
+	tt.Frame()
+	tt.Type("a")
+	tt.Type("c")
+	tt.Type("d")
+	tt.Frame()
+	if got := conn.take(term); got != "a\x03d" {
+		t.Errorf("sent %q, want a, Ctrl+C and d in order", got)
+	}
+	if !slices.Equal(seen, []string{"a", "c", "d"}) {
+		t.Errorf("OnText saw %q", seen)
+	}
+}
+
 // TestOnScrollTakesTheWheel: Options.OnScroll sees the wheel's whole rows
 // before the scrollback moves, unless a program takes the wheel: as the
 // mouse, or as the arrows of a full-screen program.

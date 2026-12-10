@@ -313,6 +313,13 @@ type Options struct {
 	// it, as does what it sends with Send. A key that only types text may
 	// come as its text alone, as on Linux, which OnKey does not see.
 	OnKey func(mods ui.Modifiers, key ui.Key) bool
+	// OnText sees the text typed into the terminal before it encodes it,
+	// on the main thread: an input method's, as a phone's keyboard
+	// types, or a key's that OnKey left. It reports whether it took the
+	// text; text taken sends nothing. A phone's bar of keys takes the
+	// letter typed after its Ctrl so, and sends Ctrl and that letter's
+	// key with SendKey.
+	OnText func(text string) bool
 	// OnScroll sees the wheel scroll the view by whole rows, negative up
 	// (a mouse wheel's notch is three, or on Windows as many as its "lines
 	// to scroll" setting asks), before the terminal scrolls its

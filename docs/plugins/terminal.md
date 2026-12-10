@@ -363,6 +363,12 @@ term, err := terminal.New(terminal.Options{
   runs with the next frame, it keeps its place among the keys typed after
   it, as does what it sends with `Send`. Keys that only type text may come
   as their text alone, as on Linux, and `OnKey` does not see those.
+- `OnText` sees the text typed into the terminal on the main thread
+  before the terminal sends it, as an input method commits it (a phone's
+  keyboard) or a key types it that `OnKey` left, and takes it by returning
+  true: nothing of it reaches the program. A phone's bar of keys takes
+  the letter typed after its Ctrl so, and sends Ctrl and that letter's key
+  with `SendKey`.
 - `OnScroll` sees the wheel scroll the view by whole rows (negative up)
   on the main thread before the terminal scrolls its scrollback, and
   takes it by returning true: the scrollback stays. It is not asked while

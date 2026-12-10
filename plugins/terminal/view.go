@@ -881,6 +881,9 @@ func (v *view) typed(text string) {
 	if p != nil && (p.taken || p.sent) {
 		return // the text of a key OnKey took, or sent as Alt
 	}
+	if on := v.t.opts.OnText; on != nil && on(text) {
+		return
+	}
 	if p == nil {
 		// Text without a key: of an input method, or every key typing
 		// text on Linux.
