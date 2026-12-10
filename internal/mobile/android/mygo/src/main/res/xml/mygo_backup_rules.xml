@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The app's backups up to Android 11 (android:fullBackupContent): its
+     files but those MyGo makes again from the APK, its resources, which
+     alone would pass the size Android backs up of an app.
+     mygo_data_extraction_rules.xml says the same from Android 12. -->
+<full-backup-content>
+    <exclude domain="file" path="mygo-resources" />
+    <exclude domain="file" path="mygo-dev" />
+</full-backup-content>

@@ -11,6 +11,7 @@
 | `mygo.Network` | Whether it is online, and whether that costs |
 | `mygo.Power.Battery` | The battery's level, and the low power mode |
 | `mygo.SetBarItems` | The buttons of a window's system navigation bar |
+| `mygo.SetBackup` | Whether Android backs up the app's data, to the cloud and to a new phone |
 | `Context.SafeArea` | What covers the window's edges, to draw in the `Overlay` |
 
 They do nothing on desktops, or report `errors.ErrUnsupported`.

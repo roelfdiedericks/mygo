@@ -2,6 +2,10 @@ package mobile
 
 import (
 	"encoding/base64"
+	"errors"
+	"os"
+	"path/filepath"
+	"runtime"
 
 	"github.com/egoist/mygo/internal/mobile/wire"
 	"github.com/egoist/mygo/internal/platform"
@@ -82,3 +86,33 @@ func (b *Backend) StartedHidden() bool { return b.startedHidden }
 // WasEndedBySystem reports whether this launch follows the system ending the
 // app, rather than the user.
 func (b *Backend) WasEndedBySystem() bool { return b.appInfo().Restoring }
+
+// noBackupFile is the file in the app's files whose being there turns
+// Android's backups of them off: MyGoBackupAgent.NO_BACKUP.
+const noBackupFile = "mygo-no-backup"
+
+// SetBackup lets Android back up the app's files, or not (mygo.SetBackup):
+// MyGoBackupAgent, which Android runs without the app, looks for
+// noBackupFile.
+func (b *Backend) SetBackup(on bool) error {
+	if runtime.GOOS != "android" {
+		return errors.ErrUnsupported
+	}
+	dir := b.appInfo().FilesDir
+	if dir == "" {
+		return errors.New("the app has not started")
+	}
+	return setNoBackupFile(dir, on)
+}
+
+// setNoBackupFile puts noBackupFile in dir, or takes it away when on.
+func setNoBackupFile(dir string, on bool) error {
+	path := filepath.Join(dir, noBackupFile)
+	if on {
+		if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return err
+		}
+		return nil
+	}
+	return os.WriteFile(path, nil, 0o600)
+}

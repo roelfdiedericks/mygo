@@ -295,20 +295,19 @@ func androidManifest(c *Config, plugins mobilePlugins) []byte {
 	if c.Android.Splash != "" {
 		theme = androidSplashTheme
 	}
+	// The backup agent backs up the app's data as Android does by itself,
+	// unless the app turned backups off (Application.SetBackup), and the
+	// rules leave out the resources, which MyGo makes again from the APK.
 	b.WriteString(`    <application
         android:label="${mygoAppName}"
         android:icon="${mygoIcon}"
         android:supportsRtl="true"
         android:enableOnBackInvokedCallback="true"
-`)
-	if c.Android.NoBackup {
-		// allowBackup stops backups, and from Android 12 the rules stop
-		// the moves to a new phone too (writeAndroidNoBackup).
-		b.WriteString(`        android:allowBackup="false"
-        android:dataExtractionRules="@xml/mygo_no_backup"
-`)
-	}
-	b.WriteString(`        android:theme="@style/` + theme + `">
+        android:backupAgent="dev.mygo.MyGoBackupAgent"
+        android:fullBackupOnly="true"
+        android:fullBackupContent="@xml/mygo_backup_rules"
+        android:dataExtractionRules="@xml/mygo_data_extraction_rules"
+        android:theme="@style/` + theme + `">
         <activity
             android:name="dev.mygo.MyGoActivity"
             android:exported="true"
@@ -468,20 +467,6 @@ func writeAndroidSplash(res, background string) error {
 	})
 }
 
-// writeAndroidNoBackup writes the data extraction rules android.noBackup
-// names, which leave every domain of the app's data out of the backups to
-// the cloud and of the moves to a new phone.
-func writeAndroidNoBackup(res string) error {
-	var excludes strings.Builder
-	for _, domain := range []string{"root", "file", "database", "sharedpref", "external", "device_root", "device_file", "device_database", "device_sharedpref"} {
-		excludes.WriteString(`        <exclude domain="` + domain + `" path="." />` + "\n")
-	}
-	return writeResFiles(res, map[string]string{
-		filepath.Join("xml", "mygo_no_backup.xml"): "<data-extraction-rules>\n    <cloud-backup>\n" + excludes.String() +
-			"    </cloud-backup>\n    <device-transfer>\n" + excludes.String() + "    </device-transfer>\n</data-extraction-rules>\n",
-	})
-}
-
 func writeResFiles(res string, files map[string]string) error {
 	for name, content := range files {
 		path := filepath.Join(res, name)
@@ -535,11 +520,6 @@ func (t *androidToolchain) gradle(ctx context.Context, c, dc *Config, dir, work,
 	}
 	if dc.Android.Splash != "" {
 		if err := writeAndroidSplash(res, dc.Android.Splash); err != nil {
-			return err
-		}
-	}
-	if dc.Android.NoBackup {
-		if err := writeAndroidNoBackup(res); err != nil {
 			return err
 		}
 	}

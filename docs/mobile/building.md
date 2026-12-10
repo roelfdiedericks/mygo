@@ -33,6 +33,13 @@ as one a plugin's dependency ships: on those devices the app would run in
 page size compatibility mode, with a warning on every launch, and Google
 Play refuses it.
 
+Android backs up an app's files to the user's Google account and moves
+them to a new phone, without its resources, which MyGo makes again from
+the APK: they alone would pass the size Android backs up of an app.
+`mygo.SetBackup(false)` turns backups off, for an app that keeps secrets a
+user may want kept on the device; the choice lasts until the app makes
+another.
+
 The configuration's `ios` and `android` sections set the rest (see
 [Configuration](../configuration.md)):
 

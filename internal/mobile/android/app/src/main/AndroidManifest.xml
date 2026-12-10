@@ -7,6 +7,10 @@
         android:icon="${mygoIcon}"
         android:supportsRtl="true"
         android:enableOnBackInvokedCallback="true"
+        android:backupAgent="dev.mygo.MyGoBackupAgent"
+        android:fullBackupOnly="true"
+        android:fullBackupContent="@xml/mygo_backup_rules"
+        android:dataExtractionRules="@xml/mygo_data_extraction_rules"
         android:theme="@style/Theme.MyGo">
         <activity
             android:name="dev.mygo.MyGoActivity"

@@ -191,7 +191,6 @@ See [Linux](distribution.md#linux).
 | `extractNativeLibs` | `false` | extracts the native libraries on install, so the app can exec an executable it ships as `lib<name>.so` (see [Executables](mobile/building.md#executables)) |
 | `abis` | all three | the ABIs the app is built for, as `arm64`, `arm` or `amd64`: for native modules with prebuilt libraries for some only, as an executable (see [Executables](mobile/building.md#executables)) |
 | `v1Signing` | `false` | signs the APK with the JAR signature (v1) too, which some phones' installers still ask for |
-| `noBackup` | `false` | keeps the app's data on the device: out of Android's backups to the cloud, and out of what moves to a new phone; for an app that holds secrets, as private keys |
 
 See [Building and publishing for phones](mobile/building.md).
 

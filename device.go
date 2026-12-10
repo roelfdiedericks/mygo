@@ -118,6 +118,18 @@ func SetOrientations(o Orientation) {
 	})
 }
 
+// SetBackup says whether Android may back up the app's data, to the user's
+// cloud storage and to a new phone the user moves to, as it does by
+// default, or not, as for an app that keeps secrets a user may want kept on
+// the device. The choice lasts, until the app makes another. Elsewhere it
+// reports errors.ErrUnsupported.
+func SetBackup(on bool) error {
+	if b, ok := backend().(interface{ SetBackup(bool) error }); ok {
+		return b.SetBackup(on)
+	}
+	return errors.ErrUnsupported
+}
+
 // ShareOptions is what Share shares: text, a link and files, any of them.
 type ShareOptions struct {
 	Text string

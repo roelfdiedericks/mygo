@@ -436,12 +436,6 @@ export interface AndroidConfig {
    * (default: `false`).
    */
   v1Signing?: boolean;
-  /**
-   * Keeps the app's data on the device: out of Android's backups to the
-   * user's cloud storage, and out of what moves to a new phone. For an app
-   * that holds secrets, as private keys (default: `false`).
-   */
-  noBackup?: boolean;
 }
 
 /** An icon of two layers. */
