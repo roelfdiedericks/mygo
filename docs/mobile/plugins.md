@@ -36,6 +36,7 @@ if it imports it, with its usage descriptions and permissions added to the app:
 | `preferences` | Small values kept between runs, on every platform |
 | `sqlite` | SQLite with full-text search, 64-bit, compiled into the app |
 | `background` | Go code that runs while the app isn't open, as the system finds the time: BGTaskScheduler and WorkManager |
+| `foreground` | Keeping an Android app running and online while the user is in other apps: a foreground service, with its notification |
 
 ## Writing a plugin
 

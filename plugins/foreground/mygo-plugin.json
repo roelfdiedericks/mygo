@@ -1,0 +1,13 @@
+{
+  "mobile": {
+    "id": "foreground",
+    "android": {
+      "sources": ["android/*.kt"],
+      "class": "ForegroundPlugin",
+      "permissions": ["FOREGROUND_SERVICE", "FOREGROUND_SERVICE_SPECIAL_USE"],
+      "application": [
+        "        <service android:name=\"dev.mygo.MyGoForegroundService\" android:exported=\"false\" android:foregroundServiceType=\"specialUse\" />"
+      ]
+    }
+  }
+}
