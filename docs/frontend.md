@@ -632,6 +632,19 @@ runner, Playwright's `connectOverCDP` or an agent does. This works in every
 build, as with Microsoft's loader: whoever starts the app sets its
 environment.
 
+The app itself drives its pages over the same protocol on Windows, without
+a debugging port, with `Page.DevTools` and `Page.OnDevToolsEvent`: trusted
+input (`Input.dispatchMouseEvent`), isolated worlds, dialogs, screenshots,
+network events and the rest of what Chromium offers.
+
+```go
+shot, err := page.DevTools("Page.captureScreenshot", map[string]any{"format": "png"})
+off := page.OnDevToolsEvent("Page.javascriptDialogOpening", func(params json.RawMessage) { … })
+```
+
+Elsewhere, where the engine is WebKit, `DevTools` reports
+`errors.ErrUnsupported`.
+
 On Windows, WebView2's own keys come with the inspector: F5 and Ctrl+R reload
 the page (a reload [`OnWillNavigate`](windows.md#pages) is not asked about),
 Ctrl+P prints, Ctrl+F finds and Ctrl+Plus zooms only where the inspector is

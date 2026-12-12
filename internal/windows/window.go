@@ -171,6 +171,9 @@ type window struct {
 	htmlNext     bool              // LoadHTML started the next navigation
 	calls        map[int]func(string, error)
 	nextCall     int
+	// cdpEvents are the listeners of DevTools events by name, which
+	// OnDevToolsEvent adds (devtools.go).
+	cdpEvents map[string]*cdpEvent
 
 	active bool
 	// atePageUp is the mouse button release of an activation press

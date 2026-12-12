@@ -205,6 +205,18 @@ type ThumbBarWindow interface {
 	SetThumbBar(buttons []ThumbButton) error
 }
 
+// DevToolsWindow is a window whose page speaks the Chrome DevTools
+// Protocol: WebView2's, on Windows (Page.DevTools).
+type DevToolsWindow interface {
+	// DevTools calls method with params, a JSON object, once the page
+	// exists, and gives cb the result, a JSON object, or the error with
+	// the protocol's message.
+	DevTools(method, params string, cb func(result string, err error))
+	// OnDevToolsEvent calls fn with the parameters of each event name the
+	// page raises, until off is called.
+	OnDevToolsEvent(name string, fn func(params string)) (off func())
+}
+
 // WindowStateBackend restores windows at their pixels (Windows):
 // RestoreWindowState sets opts.StateBounds and returns true when pixels,
 // zero for none, would show on a connected display. Otherwise the core
