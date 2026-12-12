@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/ui"
 )
 
 // Page.DevTools calls the DevTools protocol of WebView2's page: a method
@@ -69,5 +70,38 @@ func TestPageDevTools(t *testing.T) {
 		}
 	case <-time.After(5 * time.Second):
 		t.Error("no Runtime.consoleAPICalled event")
+	}
+}
+
+// A web view in native UI answers for its own page, not its window's.
+func TestWebViewDevTools(t *testing.T) {
+	if runtime.GOOS != "windows" {
+		t.Skip("DevTools is WebView2's")
+	}
+	var view *mygo.WebView
+	w := newWindow(t, mygo.WindowOptions{Width: 300, Height: 200, Content: ui.View(func(c *ui.Context) {
+		if view != nil {
+			ui.WebView(c, view).Fill()
+		}
+	})})
+	v, err := w.NewWebView(mygo.WebViewOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	w.Update(func() { view = v })
+	p := v.Page()
+	p.LoadHTML(`<p id=x>in the web view</p>`, "")
+	waitForPage(t, p, `document.getElementById("x") !== null`)
+	out, err := p.DevTools("Runtime.evaluate", map[string]any{"expression": `document.getElementById("x").textContent`, "returnByValue": true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var r struct {
+		Result struct {
+			Value string `json:"value"`
+		} `json:"result"`
+	}
+	if err := json.Unmarshal(out, &r); err != nil || r.Result.Value != "in the web view" {
+		t.Fatalf("Runtime.evaluate = %s, %v; want the web view's text", out, err)
 	}
 }

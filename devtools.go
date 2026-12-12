@@ -37,7 +37,7 @@ func (p *Page) DevTools(method string, params any) (json.RawMessage, error) {
 	}
 	ch := make(chan result, 1)
 	p.w.do(func(n platform.Window) {
-		d, ok := n.(platform.DevToolsWindow)
+		d, ok := devToolsOf(n)
 		if !ok {
 			deliver(ch, result{err: errors.ErrUnsupported})
 			return
@@ -62,7 +62,7 @@ func (p *Page) DevTools(method string, params any) (json.RawMessage, error) {
 func (p *Page) OnDevToolsEvent(name string, fn func(params json.RawMessage)) (off func()) {
 	var native func()
 	p.w.do(func(n platform.Window) {
-		if d, ok := n.(platform.DevToolsWindow); ok {
+		if d, ok := devToolsOf(n); ok {
 			native = d.OnDevToolsEvent(name, func(s string) { fn(json.RawMessage(s)) })
 		}
 	})
@@ -74,4 +74,15 @@ func (p *Page) OnDevToolsEvent(name string, fn func(params json.RawMessage)) (of
 			}
 		})
 	}
+}
+
+// devToolsOf is the DevTools protocol of a page's native window: for a
+// web view in native UI, the web view's, not its host window's.
+func devToolsOf(n platform.Window) (platform.DevToolsWindow, bool) {
+	if v, ok := n.(*webViewNative); ok {
+		d, ok := v.web.(platform.DevToolsWindow)
+		return d, ok
+	}
+	d, ok := n.(platform.DevToolsWindow)
+	return d, ok
 }
