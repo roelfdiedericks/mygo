@@ -376,15 +376,15 @@ func (rt *engine) aimTouch(kind platform.SurfaceEventKind, x, y float32) (float3
 
 // nearestPressable returns how far from x, y the nearest thing that takes
 // presses is, within touchReach: nothing when something under it does, or what
-// scrolls would take the finger.
+// scrolls would take the finger. What takes a press at a point is what a
+// press there goes to: the first in the chain that takes presses, as a link
+// does for the text inside it.
 func (rt *engine) nearestPressable(x, y float32) (dx, dy float32) {
 	takes := func(px, py float32) bool {
 		for _, id := range rt.hitChain(px, py) {
-			s := rt.states[id]
-			if s == nil || s.flags&flagDisabled != 0 {
-				continue
+			if s := rt.states[id]; s != nil && s.flags&interactive != 0 {
+				return s.flags&flagDisabled == 0
 			}
-			return s.flags&interactive != 0
 		}
 		return false
 	}

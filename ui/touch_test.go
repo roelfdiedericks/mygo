@@ -678,6 +678,36 @@ func TestTouchReach(t *testing.T) {
 	}
 }
 
+// A finger on the text inside a link takes the link, although the text
+// takes no presses itself: it is not drawn to something that takes them
+// within reach, as a Markdown link was to the gap of its selectable view.
+func TestTouchReachInside(t *testing.T) {
+	links, rows := 0, 0
+	tt := coreNewTester(func(c *context) {
+		coreColumn(c).Fill().AlignItems(Start).Children(func() {
+			l := coreLink(c, "", "")
+			l.Children(func() { coreRichText(c, Span{Text: "Docs"}) })
+			if l.Clicked() {
+				links++
+			}
+			if coreBox(c).Height(20).Shrink(0).AlignSelf(Stretch).Clicked() {
+				rows++
+			}
+		})
+	}, 300, 300)
+	r, ok := tt.Find("Docs")
+	if !ok {
+		t.Fatalf("no link in %q", tt.Texts())
+	}
+	x, y := r.X+r.W/2, r.Y+r.H/2
+	tt.FingerDown(x, y)
+	tt.FingerUp(x, y)
+	tt.Frame()
+	if links != 1 || rows != 0 {
+		t.Errorf("a finger on the link's text clicked the link %d times and the row below %d times", links, rows)
+	}
+}
+
 // menuSurface is a touch screen's system, which notes whether its edit menu
 // shows.
 type menuSurface struct {
