@@ -329,6 +329,19 @@ type PageOptions struct {
 	// has no picture in picture. Page.TogglePictureInPicture moves one
 	// from Go.
 	PictureInPicture bool
+	// MessageHandlers names script message handlers that the page's
+	// scripts post to as WebKit's are, from any frame and any origin:
+	//
+	//	window.webkit.messageHandlers.status.postMessage("ready")
+	//
+	// Page.OnScriptMessage reports what they post, which is untrusted, as
+	// any page may post it. They are for scripts written for WebKit's
+	// message handlers, as a browser's that drives pages of other sites;
+	// the app's own pages call Go through the bridge (Bind). macOS and
+	// Linux, where window.webkit is the engine's and a page script can't
+	// add a handler to it; elsewhere a preload script can make
+	// window.webkit itself, and the option does nothing.
+	MessageHandlers []string
 	// SwipeNavigation lets a horizontal swipe go back and forward through
 	// the page's history, as browsers do. It is off by default, as an
 	// app's pages have their own way back:

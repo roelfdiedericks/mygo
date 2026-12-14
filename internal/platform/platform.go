@@ -560,6 +560,12 @@ type WindowOptions struct {
 	// (macOS, WebKit's private _allowsPictureInPictureMediaPlayback);
 	// WebView2 lets them already, and WebKitGTK has none.
 	PictureInPicture bool
+	// MessageHandlers are the names of script message handlers the page's
+	// scripts post to, as window.webkit.messageHandlers.NAME.postMessage,
+	// from any frame and origin, reported through
+	// WindowHandler.ScriptMessage (WebKit: macOS and Linux;
+	// mygo.PageOptions.MessageHandlers).
+	MessageHandlers []string
 	// SwipeNavigation lets a swipe go back and forward through the page's
 	// history (mygo.PageOptions.SwipeNavigation).
 	SwipeNavigation bool
@@ -1052,6 +1058,9 @@ type WindowHandler interface {
 
 	// Message delivers a message posted by the renderer bridge.
 	Message(msg string)
+	// ScriptMessage delivers what a page posted to one of
+	// WindowOptions.MessageHandlers, as a string.
+	ScriptMessage(handler, body string)
 	// WillNavigate is called before a navigation; returning false cancels it.
 	WillNavigate(nav Navigation) bool
 	NavigationStarted(url string)

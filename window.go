@@ -527,6 +527,7 @@ type Window struct {
 	onDidFinishLoad    listeners[func()]
 	onDidFailLoad      listeners[func(*LoadError)]
 	onRenderGone       listeners[func(string)]
+	onScriptMessage    listeners[func(*ScriptMessage)]
 
 	// themeColor is the page's theme color, as its bridge told it, and
 	// hasThemeColor whether it has one. themeColorPending is set from a
@@ -845,6 +846,7 @@ func (w *Window) platformOptions(o *WindowOptions) *platform.WindowOptions {
 		Schemes:                Protocol.schemes(),
 		Panel:                  o.Panel,
 		PictureInPicture:       po.PictureInPicture,
+		MessageHandlers:        po.MessageHandlers,
 		ConsumeActivationClick: o.ConsumeActivationClick,
 	}
 	if o.Panel {
@@ -2353,6 +2355,13 @@ func (p *Page) OnPageTitleUpdated(fn func(e *TitleEvent)) (off func()) {
 	return p.w.onPageTitleUpdated.add(fn, false)
 }
 
+// OnScriptMessage is called with what the page's scripts post to one of
+// PageOptions.MessageHandlers (macOS and Linux). Any page may post it:
+// treat it as untrusted.
+func (p *Page) OnScriptMessage(fn func(m *ScriptMessage)) (off func()) {
+	return p.w.onScriptMessage.add(fn, false)
+}
+
 // OnWillNavigate is called before the page navigates to another URL, for
 // example after a link click. Preventing the event cancels the navigation.
 // It is not called for LoadURL and friends.
@@ -2512,6 +2521,10 @@ func (h *windowHandler) TitleBarChanged() {
 }
 
 func (h *windowHandler) Message(msg string) { h.w.handleMessage(msg) }
+
+func (h *windowHandler) ScriptMessage(handler, body string) {
+	fire1(&h.w.onScriptMessage, &ScriptMessage{Handler: handler, Body: body})
+}
 
 func (h *windowHandler) WillNavigate(nav platform.Navigation) bool {
 	if doc := h.w.html; nav.IsMainFrame && nav.Reload && doc != nil && doc.shown {

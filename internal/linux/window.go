@@ -342,6 +342,10 @@ func (w *window) createWebView() {
 	w.web = w.newWebView()
 	webkitUserContentManagerRegisterHandler(w.ucm, cs("mygo"))
 	connect(w.ucm, "script-message-received::mygo", cbScriptMessage, data)
+	for _, name := range o.MessageHandlers {
+		webkitUserContentManagerRegisterHandler(w.ucm, cs(name))
+		connect(w.ucm, "script-message-received::"+name, handlerCallback(name), data)
+	}
 	w.addUserScripts()
 
 	settings := webkitWebViewGetSettings(w.web)
@@ -463,6 +467,9 @@ func (w *window) cleanup() {
 	}
 	if w.ucm != 0 {
 		webkitUserContentManagerUnregisterHandler(w.ucm, cs("mygo"))
+		for _, name := range w.opts.MessageHandlers {
+			webkitUserContentManagerUnregisterHandler(w.ucm, cs(name))
+		}
 		webkitUserContentManagerRemoveAllScripts(w.ucm)
 		gObjectUnref(w.ucm)
 	}
@@ -1701,6 +1708,24 @@ var (
 	cbCloseLater, cbHideLater, cbPlayingAudio, cbCaptureState                   ptr
 	cbWindowRealize, cbWindowMap, cbWindowAllocated                             ptr
 )
+
+// handlerCallbacks are the script-message-received callbacks of the app's
+// message handlers (WindowOptions.MessageHandlers), one for each name, as
+// the signal does not tell which handler it is for. Main thread only.
+var handlerCallbacks = map[string]ptr{}
+
+func handlerCallback(name string) ptr {
+	if cb, ok := handlerCallbacks[name]; ok {
+		return cb
+	}
+	cb := purego.NewCallback(func(ucm, result, data ptr) {
+		if w := theBackend.window(data); w != nil {
+			w.h.ScriptMessage(name, takeStr(jscValueToString(webkitJavascriptResultGetJSValue(result))))
+		}
+	})
+	handlerCallbacks[name] = cb
+	return cb
+}
 
 func field[T any](p ptr, offset uintptr) T {
 	return *(*T)(unsafe.Add(*(*unsafe.Pointer)(unsafe.Pointer(&p)), offset))

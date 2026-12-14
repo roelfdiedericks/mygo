@@ -871,6 +871,7 @@ mygo.NewWindow(mygo.WindowOptions{
 | `ZoomFactor`, `UserAgent` | the page's zoom (1 is 100%) and user agent |
 | `SafariTabFocus` | leaves Tab to text fields and elements with a tabindex, as Safari does unless the system's keyboard navigation is on; by default Tab reaches links, buttons, checkboxes and selects too (macOS) |
 | `PictureInPicture` | lets the page's videos go into picture in picture, see [picture in picture](#picture-in-picture) (macOS; WebView2 lets them already) |
+| `MessageHandlers` | names of script message handlers the page's scripts post to as `window.webkit.messageHandlers.NAME.postMessage(…)`, from any frame and origin, which `OnScriptMessage` reports; for scripts written for WebKit's handlers, as a browser's that drives other sites' pages (macOS and Linux, where a page script can't add to `window.webkit`; elsewhere a preload script can make it, and the option does nothing) |
 | `SwipeNavigation` | a horizontal swipe goes back and forward through the page's history, as in browsers, see [gestures](#swipes-and-pinches) |
 | `PinchZoom` | a pinch magnifies the page, as in browsers, see [gestures](#swipes-and-pinches) |
 | `ZoomControl` | the user zooms the page with Ctrl+wheel, as in browsers, see [the user's zoom](#the-users-zoom) |
@@ -894,6 +895,7 @@ Page events, on `win.Page()`:
 | `OnDidFinishLoad` | the page finished loading |
 | `OnDidFailLoad(func(err *mygo.LoadError))` | the page failed to load |
 | `OnPageTitleUpdated(func(e *mygo.TitleEvent))` | the page's `<title>` changed; preventing the event keeps the window title as it is |
+| `OnScriptMessage(func(m *mygo.ScriptMessage))` | a page posted `m.Body` to `m.Handler`, one of `PageOptions.MessageHandlers` (macOS and Linux); any page may post it, so treat it as untrusted |
 | `OnThemeColorChanged(func(c color.NRGBA, ok bool))` | the page's [theme color](#the-theme-color) changed; `ok` is false when it has none any more |
 | `OnRenderProcessGone(func(reason string))` | the web content process crashed or was killed; `Reload` recovers |
 | `OnAudibleChanged(func(audible bool))` | the page started or stopped [making sound](#sound) |

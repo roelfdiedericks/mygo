@@ -538,6 +538,7 @@ mygo.NewWindow(mygo.WindowOptions{
 | `ZoomFactor`, `UserAgent` | 页面的缩放（1 为 100%）和用户代理 |
 | `SafariTabFocus` | 把 Tab 留给文本框和带 tabindex 的元素，如同 Safari 在系统键盘导航关闭时的做法；默认情况下 Tab 也会到达链接、按钮、复选框和下拉框（macOS） |
 | `PictureInPicture` | 让页面的视频进入画中画，见[画中画](#画中画)（macOS；WebView2 已经允许） |
+| `MessageHandlers` | 页面脚本以 `window.webkit.messageHandlers.NAME.postMessage(…)` 投递消息的脚本消息处理器名称，任何框架和来源都可投递，由 `OnScriptMessage` 报告；用于为 WebKit 处理器编写的脚本，例如驱动其他网站页面的浏览器（macOS 和 Linux，页面脚本无法向 `window.webkit` 添加处理器；其他平台可用预加载脚本自行创建，该选项不起作用） |
 | `SwipeNavigation` | 水平滑动会在页面历史中后退和前进，如同浏览器，见[手势](#滑动和捏合) |
 | `PinchZoom` | 捏合会放大页面，如同浏览器，见[手势](#滑动和捏合) |
 | `ZoomControl` | 用户可以用 Ctrl+滚轮缩放页面，如同浏览器，见[用户的缩放](#用户的缩放) |
@@ -559,6 +560,7 @@ mygo.NewWindow(mygo.WindowOptions{
 | `OnDidFinishLoad` | 页面完成加载 |
 | `OnDidFailLoad(func(err *mygo.LoadError))` | 页面加载失败 |
 | `OnPageTitleUpdated(func(e *mygo.TitleEvent))` | 页面的 `<title>` 改变；阻止该事件会保持窗口标题不变 |
+| `OnScriptMessage(func(m *mygo.ScriptMessage))` | 页面把 `m.Body` 投递给 `m.Handler`，即 `PageOptions.MessageHandlers` 之一（macOS 和 Linux）；任何页面都可投递，应视为不可信 |
 | `OnThemeColorChanged(func(c color.NRGBA, ok bool))` | 页面的[主题色](#主题色)改变；当它不再有主题色时 `ok` 为 false |
 | `OnRenderProcessGone(func(reason string))` | Web 内容进程崩溃或被杀死；`Reload` 可恢复 |
 | `OnAudibleChanged(func(audible bool))` | 页面开始或停止[发出声音](#声音) |

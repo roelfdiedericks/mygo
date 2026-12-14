@@ -414,6 +414,9 @@ func (w *window) closeWebView() {
 		if w.opts.PictureInPicture {
 			send(w.ucc, "removeScriptMessageHandlerForName:", uintptr(nsString(pipHandler)))
 		}
+		for _, name := range w.opts.MessageHandlers {
+			send(w.ucc, "removeScriptMessageHandlerForName:", uintptr(nsString(name)))
+		}
 		send(w.ucc, "removeAllUserScripts")
 		send(w.web, "stopLoading")
 		send(w.web, "setNavigationDelegate:", 0)

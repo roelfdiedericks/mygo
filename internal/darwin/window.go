@@ -576,6 +576,9 @@ func (w *window) createWebView(content NSRect) {
 	if o.PictureInPicture {
 		send(w.ucc, "addScriptMessageHandler:name:", uintptr(w.delegate), uintptr(nsString(pipHandler)))
 	}
+	for _, name := range o.MessageHandlers {
+		send(w.ucc, "addScriptMessageHandler:name:", uintptr(w.delegate), uintptr(nsString(name)))
+	}
 	w.addUserScripts(o.Zoom)
 	send(cfg, "setUserContentController:", uintptr(w.ucc))
 
@@ -899,6 +902,9 @@ func (w *window) cleanup() {
 	send(w.ucc, "removeScriptMessageHandlerForName:", uintptr(nsString("mygo")))
 	if w.opts.PictureInPicture {
 		send(w.ucc, "removeScriptMessageHandlerForName:", uintptr(nsString(pipHandler)))
+	}
+	for _, name := range w.opts.MessageHandlers {
+		send(w.ucc, "removeScriptMessageHandlerForName:", uintptr(nsString(name)))
 	}
 	send(w.ucc, "removeAllUserScripts")
 	send(w.web, "stopLoading")
@@ -2810,6 +2816,16 @@ func registerWindowClasses() {
 			method("userContentController:didReceiveScriptMessage:", func(self id, _ objc.SEL, ucc, msg id) {
 				w := b().windowFor(self)
 				if w == nil {
+					return
+				}
+				// The app's handlers (PageOptions.MessageHandlers) take
+				// any frame's message, as text.
+				if name := goString(send(msg, "name")); name != "mygo" && name != pipHandler {
+					body := send(msg, "body")
+					if body != 0 && !sendBool(body, "isKindOfClass:", uintptr(class("NSString"))) {
+						body = send(body, "description")
+					}
+					w.h.ScriptMessage(name, goString(body))
 					return
 				}
 				// The handler is reachable from every frame; only the

@@ -53,6 +53,15 @@ type TitleEvent struct {
 	Title string
 }
 
+// ScriptMessage is passed to Page.OnScriptMessage listeners: what a page
+// posted to one of PageOptions.MessageHandlers. Body is a string the page
+// posted as it is; another value is given as the engine writes it as a
+// string, so post JSON for structured data.
+type ScriptMessage struct {
+	Handler string
+	Body    string
+}
+
 // FileDropEvent is passed to Window.OnFileDrop listeners, and to the
 // page's onFileDrop listeners.
 type FileDropEvent struct {

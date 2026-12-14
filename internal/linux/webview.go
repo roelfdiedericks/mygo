@@ -524,6 +524,9 @@ func (w *window) closeWebView() {
 		gtkWidgetGrabFocus(w.host.surface.area)
 	}
 	webkitUserContentManagerUnregisterHandler(w.ucm, cs("mygo"))
+	for _, name := range w.opts.MessageHandlers {
+		webkitUserContentManagerUnregisterHandler(w.ucm, cs(name))
+	}
 	webkitUserContentManagerRemoveAllScripts(w.ucm)
 	gtkWidgetDestroy(w.web)
 	gObjectUnref(w.ucm)
